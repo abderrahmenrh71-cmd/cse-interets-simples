@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSE Studio — Intérêts Simples & Compte Spécial d'Épargne</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="pill">CSE Studio</span>
+        <h2>Épargne &amp; Intérêts</h2>
+        <p>Simulation bancaire • Intérêt simple</p>
+      </div>
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="cse">Compte Épargne (CSE)</button>
+        <button class="nav-item" data-view="compare">Comparateur &amp; Inflation</button>
+        <button class="nav-item" data-view="goal">Objectif d'Épargne</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="btn btn-outline btn-full" id="btn-theme">Mode Sombre</button>
+      </div>
+    </aside>
+
+    <div class="content-area">
+      <header class="header-bar">
+        <div>
+          <h1 id="page-title">Compte Spécial d'Épargne (CSE)</h1>
+          <p id="page-subtitle" class="muted">Méthode hambourgeoise, dates de valeur ±7 j. ouvrables, arrêtés trimestriels &amp; IRPP</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-outline btn-sm" id="btn-export-csv">Export CSV</button>
+          <button class="btn btn-primary btn-sm" id="btn-print-pdf">Relevé / PDF</button>
+        </div>
+      </header>
+
+      <!-- VUE 1 : COMPTE SPÉCIAL D'ÉPARGNE -->
+      <section id="view-cse" class="view active">
+        <div class="card client-strip">
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label for="client-name">Titulaire du livret</label>
+              <input type="text" id="client-name" value="Amine Ben Salem" />
+            </div>
+            <div class="form-group">
+              <label for="account-rib">N° de Livret / Compte</label>
+              <input type="text" id="account-rib" value="CSE-2026-004819" />
+            </div>
+            <div class="form-group">
+              <label for="cse-year">Année de simulation</label>
+              <input type="number" id="cse-year" value="2026" min="2000" max="2100" />
+            </div>
+            <div class="form-group">
+              <label for="cse-base">Base annuelle</label>
+              <select id="cse-base">
+                <option value="365" selected>365 jours (civile)</option>
+                <option value="366">366 jours (bissextile)</option>
+                <option value="360">360 jours (commerciale)</option>
+              </select>
+            </div>
+          </div>
+          <div class="rules-row">
+            <label class="checkbox-pill">
+              <input type="checkbox" id="rule-min-balance" checked />
+              Règle solde minimum 5 TND
+            </label>
+            <label class="checkbox-pill">
+              <input type="checkbox" id="rule-no-overdraft" checked />
+              Interdiction de découvert
+            </label>
+            <label class="checkbox-pill">
+              <input type="checkbox" id="rule-loyalty" />
+              Prime de fidélité (+0,5% ≥ 1 an / +1% ≥ 2 ans)
+            </label>
+            <div class="inline-field">
+              <label for="cse-irpp">IRPP (%)</label>
+              <input type="number" id="cse-irpp" value="20" step="0.5" min="0" max="100" />
+            </div>
+            <div class="inline-field">
+              <label for="cse-val-days">Décalage (j. ouvrables)</label>
+              <input type="number" id="cse-val-days" value="7" min="0" max="20" />
+            </div>
+          </div>
+          <div id="alert-banner" class="alert-banner" style="display:none;"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Mouvement ponctuel</h3>
+            <form id="op-form" class="form-grid-2">
+              <div class="form-group">
+                <label for="op-date">Date d'opération</label>
+                <input type="date" id="op-date" required />
+              </div>
+              <div class="form-group">
+                <label for="op-type">Nature</label>
+                <select id="op-type">
+                  <option value="depot">Versement (+)</option>
+                  <option value="retrait">Retrait (-)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="op-amount">Montant (TND)</label>
+                <input type="number" id="op-amount" step="0.001" min="0.001" required />
+              </div>
+              <div class="form-group">
+                <label for="op-label">Libellé</label>
+                <input type="text" id="op-label" placeholder="ex: Versement espèces" />
+              </div>
+              <div class="form-group full-col">
+                <button type="submit" class="btn btn-primary">Ajouter l'opération</button>
+              </div>
+            </form>
+
+            <div class="divider"></div>
+            <h3>Épargne mensuelle programmée</h3>
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label for="auto-amount">Versement / mois (TND)</label>
+                <input type="number" id="auto-amount" value="150" step="10" min="5" />
+              </div>
+              <div class="form-group">
+                <label for="auto-day">Jour du mois (1–28)</label>
+                <input type="number" id="auto-day" value="5" min="1" max="28" />
+              </div>
+              <div class="form-group">
+                <label for="auto-months">Nombre de mois</label>
+                <input type="number" id="auto-months" value="12" min="1" max="12" />
+              </div>
+            </div>
+            <div class="actions-gap">
+              <button class="btn btn-outline btn-sm" id="btn-gen-auto">Générer versements</button>
+              <button class="btn btn-outline btn-sm" id="btn-clear-ops">Vider opérations</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Paliers de taux (TRE %) &amp; Jours fériés</h3>
+            <div id="rates-list" class="rates-list"></div>
+            <button class="btn btn-outline btn-xs mt-8" id="btn-add-rate">+ Ajouter un palier</button>
+
+            <div class="divider"></div>
+            <label for="new-holiday">Jours fériés (JJ/MM)</label>
+            <div class="row-gap mt-6">
+              <input type="text" id="new-holiday" placeholder="ex: 20/03 ou 01/05" />
+              <button class="btn btn-outline btn-sm" id="btn-add-holiday">Ajouter</button>
+            </div>
+            <div id="holidays-list" class="chips-list mt-8"></div>
+
+            <div class="divider"></div>
+            <h3>Journal des opérations</h3>
+            <div class="table-wrap max-h-200">
+              <table class="table compact">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Sens</th>
+                    <th>Libellé</th>
+                    <th class="num">Montant</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="ops-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi">
+            <span>Valeur acquise finale</span>
+            <strong id="kpi-final">0.000 TND</strong>
+          </div>
+          <div class="kpi">
+            <span>Intérêts bruts</span>
+            <strong id="kpi-gross">0.000 TND</strong>
+          </div>
+          <div class="kpi">
+            <span>Retenue IRPP</span>
+            <strong id="kpi-tax">0.000 TND</strong>
+          </div>
+          <div class="kpi accent">
+            <span>Intérêts nets capitalisés</span>
+            <strong id="kpi-net">0.000 TND</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Évolution du solde &amp; Intérêts trimestriels nets</h3>
+          <div class="chart-box">
+            <canvas id="main-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="card printable">
+          <div class="statement-head">
+            <div>
+              <h3>Relevé d'Échelle d'Intérêts &amp; Arrêtés Trimestriels</h3>
+              <p class="muted small" id="statement-meta"></p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Date valeur</th>
+                  <th>Libellé</th>
+                  <th class="num">Mouvement</th>
+                  <th class="num">Solde</th>
+                  <th class="num">Jours</th>
+                  <th class="num">Taux (%)</th>
+                  <th class="num">Int. Brut</th>
+                  <th class="num">Int. Net</th>
+                </tr>
+              </thead>
+              <tbody id="scale-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VUE 2 : COMPARATEUR & INFLATION -->
+      <section id="view-compare" class="view">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Paramètres de projection</h3>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="cmp-c0">Capital initial C₀ (TND)</label>
+                <input type="number" id="cmp-c0" value="10000" step="100" />
+              </div>
+              <div class="form-group">
+                <label for="cmp-rate">Taux nominal annuel i (%)</label>
+                <input type="number" id="cmp-rate" value="6" step="0.1" />
+              </div>
+              <div class="form-group">
+                <label for="cmp-years">Durée (années)</label>
+                <input type="number" id="cmp-years" value="5" min="1" max="30" />
+              </div>
+              <div class="form-group">
+                <label for="cmp-infl">Taux d'inflation annuel j (%)</label>
+                <input type="number" id="cmp-infl" value="2.5" step="0.1" />
+              </div>
+            </div>
+            <button class="btn btn-primary" id="btn-run-compare">Actualiser la comparaison</button>
+            <div id="cmp-summary" class="info-box mt-12"></div>
+          </div>
+
+          <div class="card">
+            <h3>Intérêt simple vs Capitalisation composée</h3>
+            <div class="chart-box">
+              <canvas id="cmp-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VUE 3 : OBJECTIF D'ÉPARGNE -->
+      <section id="view-goal" class="view">
+        <div class="card max-w-680">
+          <h3>Calculateur d'objectif à intérêt simple</h3>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="goal-mode">Variable recherchée</label>
+              <select id="goal-mode">
+                <option value="C0">Capital initial nécessaire (C₀)</option>
+                <option value="n">Durée nécessaire en années (n)</option>
+                <option value="t">Taux annuel requis (t %)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="goal-target">Objectif cible V (TND)</label>
+              <input type="number" id="goal-target" value="15000" step="100" />
+            </div>
+            <div class="form-group" id="g-c0">
+              <label for="goal-c0">Capital initial C₀ (TND)</label>
+              <input type="number" id="goal-c0" value="10000" step="100" />
+            </div>
+            <div class="form-group" id="g-t">
+              <label for="goal-t">Taux annuel t (%)</label>
+              <input type="number" id="goal-t" value="5" step="0.1" />
+            </div>
+            <div class="form-group" id="g-n" style="display:none;">
+              <label for="goal-n">Durée n (années)</label>
+              <input type="number" id="goal-n" value="3" step="0.1" />
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btn-calc-goal">Calculer</button>
+          <div id="goal-result" class="info-box mt-12"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
